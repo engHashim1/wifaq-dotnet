@@ -1,25 +1,38 @@
-@model List<FamilyRow>
+@model List<Wifaq.Web.Data.Entities.FamilySummaryRow>
 @{ ViewData["Title"] = "الأسر"; }
+@if (TempData["Message"] is string msg) { <p class="notice">@msg</p> }
 <section class="card">
+    <h2>كل الأسر <span class="muted">— من العرض <code>vw_FamilySummary</code></span></h2>
 @if (Model.Count == 0) { <p class="muted">لا توجد أسر بعد.</p> }
 else
 {
     <table>
-        <tr><th>#</th><th>الابن</th><th>الجنس</th><th>العمر</th><th>الوالد</th><th>دروس</th><th>نقاط</th><th>آخر درس</th><th>التسجيل</th></tr>
+        <tr><th>#</th><th>الابن</th><th>الجنس</th><th>العمر</th><th>الوالد</th><th>دروس</th><th>نقاط</th><th>الدقة</th><th>متوسط العمق</th><th>آخر درس</th><th>التسجيل</th></tr>
         @foreach (var r in Model)
         {
             <tr>
-                <td>@r.F.Id</td>
-                <td><a href="/admin/families/@r.F.Id">@r.F.ChildName</a></td>
-                <td>@(r.F.ChildGender == "f" ? "بنت" : "ولد")</td>
-                <td>@r.F.ChildAge</td>
-                <td>@(r.F.ParentRole == "mother" ? "الأم" : "الأب")</td>
+                <td>@r.FamilyId</td>
+                <td><a href="/admin/families/@r.FamilyId">@r.ChildName</a></td>
+                <td>@(r.ChildGender == "f" ? "بنت" : "ولد")</td>
+                <td>@r.ChildAge</td>
+                <td>@(r.ParentRole == "mother" ? "الأم" : "الأب")</td>
                 <td>@r.Lessons</td>
-                <td>@r.Xp</td>
-                <td>@(r.LastLesson?.ToLocalTime().ToString("yyyy-MM-dd HH:mm") ?? "—")</td>
-                <td>@r.F.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd")</td>
+                <td>@r.TotalXp</td>
+                <td>@if (r.AccuracyPercent is int a) { <span class="bar"><i style="width:@(a)%"></i></span> @(a)<text>%</text> } else { <span class="muted">—</span> }</td>
+                <td>@(r.AvgDepth?.ToString("0.0") ?? "—")</td>
+                <td>@(r.LastLessonAt?.ToLocalTime().ToString("yyyy-MM-dd HH:mm") ?? "—")</td>
+                <td>@r.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd")</td>
             </tr>
         }
     </table>
 }
+</section>
+<section class="card">
+    <h2>سياسة الاحتفاظ بالبيانات</h2>
+    <p class="muted">ينفّذ الإجراء المخزّن <code>usp_PurgeInactiveFamilies</code>: يحذف الأسر التي لم تنشط منذ المدة المحددة، ومعها كل دروسها وتأملاتها ومكالماتها (حذف متتالٍ) داخل معاملة واحدة.</p>
+    <form method="post" action="/admin/families/purge" class="inline" onsubmit="return confirm('حذف الأسر غير النشطة نهائيًا؟')">
+        @Html.AntiForgeryToken()
+        <label>غير نشطة منذ <input type="number" name="days" value="90" min="1" max="3650"> يومًا</label>
+        <button class="danger">تنفيذ</button>
+    </form>
 </section>

@@ -14,7 +14,7 @@ builder.WebHost.UseUrls(Env.Get("ASPNETCORE_URLS") ?? $"http://localhost:{Env.Ge
 
 var dataDir = Path.Combine(AppContext.BaseDirectory, "Data");
 var connection = builder.Configuration.GetConnectionString("Wifaq")
-    ?? @"Server=(localdb)\MSSQLLocalDB;Database=WifaqDb;Trusted_Connection=True;TrustServerCertificate=True;MultipleActiveResultSets=True";
+    ?? @"Server=(localdb)\MSSQLLocalDB;Database=WifaqDb;Trusted_Connection=True;TrustServerCertificate=True";
 
 builder.Services.AddControllersWithViews();
 builder.Services.AddHttpClient();
@@ -73,6 +73,8 @@ using (var scope = app.Services.CreateScope())
         var db = scope.ServiceProvider.GetRequiredService<WifaqDbContext>();
         await DatabaseSetup.EnsureAsync(db, log);
         await DbSeeder.SeedAsync(db, app.Services.GetRequiredService<GameBank>(), app.Services.GetRequiredService<UnitRefs>(), log);
+        // بيانات وهمية لعرض لوحة الإدارة: dotnet run --project src/Wifaq.Web -- --seed-demo
+        if (args.Contains("--seed-demo")) log.LogInformation("بيانات تجريبية: أُضيفت {N} أسر وهمية", await DemoData.SeedAsync(db));
         log.LogInformation("قاعدة البيانات جاهزة ✓ ({Db})", db.Database.GetDbConnection().Database);
     }
     catch (Exception e)

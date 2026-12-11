@@ -44,8 +44,8 @@ public class FamiliesController(WifaqDbContext db, RateLimiter limiter) : Contro
         db.LessonResults.Add(new LessonResult
         {
             FamilyId = family.Id, Who = Js.AsString(body["who"]) == "parent" ? "parent" : "child", Kind = kind, UnitId = unitId,
-            Node = body["node"] is null ? null : Int("node", 0, 100), Correct = Math.Min(Int("correct", 0, 100), graded), Graded = graded,
-            Xp = Int("xp", 0, 10_000), LevelAfter = Int("level", 0, 3), Failed = Js.Truthy(body["failed"])
+            Node = body["node"] is null ? null : (byte)Int("node", 0, 100), Correct = (byte)Math.Min(Int("correct", 0, 100), graded), Graded = (byte)graded,
+            Xp = Int("xp", 0, 10_000), LevelAfter = (byte)Int("level", 0, 3), Failed = Js.Truthy(body["failed"])
         });
         await db.SaveChangesAsync();
         return Ok(new { ok = true });

@@ -8,7 +8,7 @@
         {
             <tr>
                 <td><code>@u.Id</code></td>
-                <td><a href="/admin/units/@u.Id">@u.Title</a></td>
+                <td><a href="/admin/units/@u.Id">@AdminText.Plain(u.Title)</a></td>
                 <td>@(u.Audience == "child" ? "الابن" : "الوالد")</td>
                 <td>@u.Questions.Count(q => q.Type != "open")</td>
                 <td>@u.Questions.Count(q => q.Type == "open")</td>

@@ -22,7 +22,7 @@ public sealed class WifaqFactory : WebApplicationFactory<Program>
         Environment.SetEnvironmentVariable("OPENROUTER_API_KEY", null);
         Environment.SetEnvironmentVariable("ELEVENLABS_API_KEY", null);
         Environment.SetEnvironmentVariable("ConnectionStrings__Wifaq",
-            Environment.GetEnvironmentVariable("WIFAQ_TEST_DB") ?? @"Server=(localdb)\MSSQLLocalDB;Database=WifaqDb_Test;Trusted_Connection=True;TrustServerCertificate=True;MultipleActiveResultSets=True");
+            Environment.GetEnvironmentVariable("WIFAQ_TEST_DB") ?? @"Server=(localdb)\MSSQLLocalDB;Database=WifaqDb_Test;Trusted_Connection=True;TrustServerCertificate=True");
     }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder) => builder.UseEnvironment("Development");
@@ -44,7 +44,8 @@ public sealed class WifaqFactory : WebApplicationFactory<Program>
     }
 }
 
-public class ApiTests(WifaqFactory factory) : IClassFixture<WifaqFactory>
+[Collection("db")]
+public class ApiTests(WifaqFactory factory)
 {
     private readonly HttpClient _http = factory.CreateClient();
     private static readonly JsonObject Setup = new() { ["role"] = "mother", ["gender"] = "f", ["age"] = "10-12", ["name"] = "ريم" };
@@ -134,15 +135,15 @@ public class ApiTests(WifaqFactory factory) : IClassFixture<WifaqFactory>
         Assert.Equal("c0-1-o", refl.QuestionId);
         Assert.False(refl.UsedAi);
         // المحتوى بُذر من بنك الأسئلة
-        Assert.Equal(8, await db.Units.CountAsync());
-        Assert.True(await db.Questions.CountAsync() >= 90);
+        Assert.Equal(9, await db.Units.CountAsync()); // ٤ للابن + تحديد المستوى + ٤ للوالد
+        Assert.Equal(97, await db.Questions.CountAsync());
         Assert.True(await db.ScriptureTexts.AnyAsync(s => s.Id == "Q49:6"));
     }
 
     [Fact]
     public async Task AdminPagesRender()
     {
-        foreach (var url in new[] { "/admin", "/admin/families", "/admin/units", "/admin/units/p1", "/admin/safety" })
+        foreach (var url in new[] { "/admin", "/admin/families", "/admin/units", "/admin/units/p1", "/admin/safety", "/admin/database" })
         {
             var r = await _http.GetAsync(url);
             Assert.True(r.StatusCode == HttpStatusCode.OK, $"{url}: {r.StatusCode}");

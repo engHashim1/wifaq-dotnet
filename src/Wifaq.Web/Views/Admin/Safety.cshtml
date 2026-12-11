@@ -1,7 +1,7 @@
 @model SafetyVm
 @{ ViewData["Title"] = "ضوابط سدايا"; }
 <section class="card">
-    <p class="muted">كل مخرج من النموذج يُفحص بقواعد حتمية مبنية على مبادئ أخلاقيات الذكاء الاصطناعي (سدايا). الحقل المخالف يُستبدل بنص احتياطي ثابت، ويُسجَّل هنا المبدأ والقاعدة فقط — لا النص.</p>
+    <p class="muted">المبادئ والقواعد جدولان مرجعيان في القاعدة (<code>SafetyPrinciples</code> ← <code>SafetyRules</code>)، وكل حدث في <code>GuardrailEvents</code> مرتبط بقاعدته بمفتاح أجنبي. كل مخرج من النموذج يُفحص بقواعد حتمية مبنية على مبادئ أخلاقيات الذكاء الاصطناعي (سدايا). الحقل المخالف يُستبدل بنص احتياطي ثابت، ويُسجَّل هنا المبدأ والقاعدة فقط — لا النص.</p>
     <table>
         <tr><th>المبدأ</th><th>القاعدة</th><th>الوصف</th><th>مرات المنع</th></tr>
         @foreach (var r in Model.Rows)
@@ -17,7 +17,7 @@
     {
         <table>
             <tr><th>الوقت</th><th>المسار</th><th>القاعدة</th><th>الحقل</th><th>الأسرة</th></tr>
-            @foreach (var e in Model.Recent) { <tr><td>@e.CreatedAt.ToLocalTime().ToString("MM-dd HH:mm:ss")</td><td>@e.Endpoint</td><td><code>@e.Rule</code></td><td>@e.Field</td><td>@(e.FamilyId?.ToString() ?? "—")</td></tr> }
+            @foreach (var e in Model.Recent) { <tr><td>@e.CreatedAt.ToLocalTime().ToString("MM-dd HH:mm:ss")</td><td>@e.Endpoint</td><td><code>@e.RuleId</code></td><td>@e.Field</td><td>@(e.FamilyId?.ToString() ?? "—")</td></tr> }
         </table>
     }
 </section>

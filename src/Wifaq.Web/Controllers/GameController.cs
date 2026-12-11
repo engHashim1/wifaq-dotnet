@@ -110,7 +110,7 @@ public class GameController(
         {
             db.GuardrailEvents.AddRange(_violations.Select(x => new GuardrailEvent
             {
-                FamilyId = _family?.Id, Endpoint = x.Where, PrincipleId = x.V.PrincipleId, Rule = x.V.Rule, Field = Js.Slice(x.V.Field, 64)
+                FamilyId = _family?.Id, Endpoint = Js.Slice(x.Where, 32), RuleId = x.V.Rule, Field = Js.Slice(x.V.Field, 64)
             }));
             await db.SaveChangesAsync();
             _violations.Clear();
@@ -122,13 +122,15 @@ public class GameController(
     {
         if (_family is null) return;
         try { db.Add(entity); await db.SaveChangesAsync(); }
-        catch (Exception e) { log.LogWarning("[db] {Msg}", e.Message); }
+        catch (Exception e) { db.Entry(entity).State = EntityState.Detached; log.LogWarning("[db] {Msg}", e.InnerException?.Message ?? e.Message); }
     }
 
+    // سؤال البنك يُربط بمفتاحه الأجنبي، والسؤال الذي ولّده الذكاء الاصطناعي يُعلَّم IsGenerated (بلا نص الإجابة في الحالتين)
     private Task RecordReflection(string who, Item it, JsonObject r) => Record(new Reflection
     {
-        FamilyId = _family?.Id ?? 0, Who = who, QuestionId = Js.Slice(it.Id, 16), UnitId = it.U is { Length: > 0 and <= 8 } ? it.U : null,
-        Depth = r["depth"] is null ? null : (int)Js.Number(r["depth"]), Skill = Js.AsString(r["skill"]),
+        FamilyId = _family?.Id ?? 0, Who = who, IsGenerated = it.Id == "gen", QuestionId = it.Id == "gen" ? null : it.Id,
+        UnitId = Bank.UnitById(it.U) is not null || it.U == "pl" ? it.U : null,
+        Depth = Js.Number(r["depth"]) is var d and >= 1 and <= 3 ? (byte)d : null, Skill = Js.AsString(r["skill"]),
         Theme = Js.AsString(r["theme"]) is { } t ? Js.Slice(t, 40) : null, UsedAi = Js.Truthy(r["ai"])
     });
 

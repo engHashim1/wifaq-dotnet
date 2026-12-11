@@ -32,13 +32,15 @@ namespace Wifaq.Web.Data.Migrations
 
                     b.Property<string>("ChildAge")
                         .IsRequired()
-                        .HasMaxLength(8)
-                        .HasColumnType("nvarchar(8)");
+                        .HasMaxLength(5)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(5)");
 
                     b.Property<string>("ChildGender")
                         .IsRequired()
                         .HasMaxLength(1)
-                        .HasColumnType("nvarchar(1)");
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(1)");
 
                     b.Property<string>("ChildName")
                         .IsRequired()
@@ -46,47 +48,113 @@ namespace Wifaq.Web.Data.Migrations
                         .HasColumnType("nvarchar(24)");
 
                     b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("datetime2");
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
 
                     b.Property<DateTime>("LastSeenAt")
-                        .HasColumnType("datetime2");
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
 
                     b.Property<string>("ParentRole")
                         .IsRequired()
-                        .HasMaxLength(8)
-                        .HasColumnType("nvarchar(8)");
+                        .HasMaxLength(6)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(6)");
 
                     b.Property<Guid>("PublicId")
-                        .HasColumnType("uniqueidentifier");
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasDefaultValueSql("NEWID()");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("LastSeenAt");
 
                     b.HasIndex("PublicId")
                         .IsUnique();
 
                     b.ToTable("Families", t =>
                         {
-                            t.HasCheckConstraint("CK_Family_Gender", "[ChildGender] IN ('m','f')");
+                            t.HasCheckConstraint("CK_Families_Age", "[ChildAge] IN ('6-9','10-12','13-17','18+')");
 
-                            t.HasCheckConstraint("CK_Family_Role", "[ParentRole] IN ('father','mother')");
+                            t.HasCheckConstraint("CK_Families_Dates", "[LastSeenAt] >= [CreatedAt]");
+
+                            t.HasCheckConstraint("CK_Families_Gender", "[ChildGender] IN ('m','f')");
+
+                            t.HasCheckConstraint("CK_Families_Name", "LEN([ChildName]) BETWEEN 1 AND 24");
+
+                            t.HasCheckConstraint("CK_Families_Role", "[ParentRole] IN ('father','mother')");
                         });
                 });
 
-            modelBuilder.Entity("Wifaq.Web.Data.Entities.GuardrailEvent", b =>
+            modelBuilder.Entity("Wifaq.Web.Data.Entities.FamilySummaryRow", b =>
                 {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
+                    b.Property<int?>("AccuracyPercent")
                         .HasColumnType("int");
 
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+                    b.Property<decimal?>("AvgDepth")
+                        .HasPrecision(3, 2)
+                        .HasColumnType("decimal(3,2)");
+
+                    b.Property<string>("ChildAge")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ChildGender")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ChildName")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<int>("FamilyId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("LastLessonAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("LastSeenAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Lessons")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ParentRole")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("TotalXp")
+                        .HasColumnType("int");
+
+                    b.ToTable((string)null);
+
+                    b.ToView("vw_FamilySummary", (string)null);
+                });
+
+            modelBuilder.Entity("Wifaq.Web.Data.Entities.GuardrailEvent", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
+
                     b.Property<string>("Endpoint")
                         .IsRequired()
                         .HasMaxLength(32)
-                        .HasColumnType("nvarchar(32)");
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(32)");
 
                     b.Property<int?>("FamilyId")
                         .HasColumnType("int");
@@ -94,17 +162,14 @@ namespace Wifaq.Web.Data.Migrations
                     b.Property<string>("Field")
                         .IsRequired()
                         .HasMaxLength(64)
-                        .HasColumnType("nvarchar(64)");
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(64)");
 
-                    b.Property<string>("PrincipleId")
+                    b.Property<string>("RuleId")
                         .IsRequired()
                         .HasMaxLength(32)
-                        .HasColumnType("nvarchar(32)");
-
-                    b.Property<string>("Rule")
-                        .IsRequired()
-                        .HasMaxLength(32)
-                        .HasColumnType("nvarchar(32)");
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(32)");
 
                     b.HasKey("Id");
 
@@ -112,22 +177,26 @@ namespace Wifaq.Web.Data.Migrations
 
                     b.HasIndex("FamilyId");
 
+                    b.HasIndex("RuleId");
+
                     b.ToTable("GuardrailEvents");
                 });
 
             modelBuilder.Entity("Wifaq.Web.Data.Entities.LessonResult", b =>
                 {
-                    b.Property<int>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
+                        .HasColumnType("bigint");
 
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
                     b.Property<DateTime>("CompletedAt")
-                        .HasColumnType("datetime2");
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
 
-                    b.Property<int>("Correct")
-                        .HasColumnType("int");
+                    b.Property<byte>("Correct")
+                        .HasColumnType("tinyint");
 
                     b.Property<bool>("Failed")
                         .HasColumnType("bit");
@@ -135,28 +204,31 @@ namespace Wifaq.Web.Data.Migrations
                     b.Property<int>("FamilyId")
                         .HasColumnType("int");
 
-                    b.Property<int>("Graded")
-                        .HasColumnType("int");
+                    b.Property<byte>("Graded")
+                        .HasColumnType("tinyint");
 
                     b.Property<string>("Kind")
                         .IsRequired()
-                        .HasMaxLength(12)
-                        .HasColumnType("nvarchar(12)");
+                        .HasMaxLength(10)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(10)");
 
-                    b.Property<int>("LevelAfter")
-                        .HasColumnType("int");
+                    b.Property<byte>("LevelAfter")
+                        .HasColumnType("tinyint");
 
-                    b.Property<int?>("Node")
-                        .HasColumnType("int");
+                    b.Property<byte?>("Node")
+                        .HasColumnType("tinyint");
 
                     b.Property<string>("UnitId")
                         .HasMaxLength(8)
-                        .HasColumnType("nvarchar(8)");
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(8)");
 
                     b.Property<string>("Who")
                         .IsRequired()
-                        .HasMaxLength(8)
-                        .HasColumnType("nvarchar(8)");
+                        .HasMaxLength(6)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(6)");
 
                     b.Property<int>("Xp")
                         .HasColumnType("int");
@@ -169,7 +241,15 @@ namespace Wifaq.Web.Data.Migrations
 
                     b.ToTable("LessonResults", t =>
                         {
-                            t.HasCheckConstraint("CK_Lesson_Score", "[Correct] >= 0 AND [Graded] >= 0 AND [Correct] <= [Graded]");
+                            t.HasCheckConstraint("CK_LessonResults_Kind", "[Kind] IN ('lesson','placement','demo','fam')");
+
+                            t.HasCheckConstraint("CK_LessonResults_Level", "[LevelAfter] BETWEEN 0 AND 3");
+
+                            t.HasCheckConstraint("CK_LessonResults_Score", "[Correct] <= [Graded]");
+
+                            t.HasCheckConstraint("CK_LessonResults_Who", "[Who] IN ('child','parent')");
+
+                            t.HasCheckConstraint("CK_LessonResults_Xp", "[Xp] BETWEEN 0 AND 10000");
                         });
                 });
 
@@ -177,27 +257,24 @@ namespace Wifaq.Web.Data.Migrations
                 {
                     b.Property<string>("Id")
                         .HasMaxLength(16)
-                        .HasColumnType("nvarchar(16)");
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(16)");
 
                     b.Property<string>("Anchor")
-                        .HasMaxLength(16)
-                        .HasColumnType("nvarchar(16)");
-
-                    b.Property<int?>("CorrectIndex")
-                        .HasColumnType("int");
+                        .HasMaxLength(8)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(8)");
 
                     b.Property<string>("Explanation")
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(600)
+                        .HasColumnType("nvarchar(600)");
 
                     b.Property<string>("Focus")
                         .HasMaxLength(120)
                         .HasColumnType("nvarchar(120)");
 
-                    b.Property<int>("Level")
-                        .HasColumnType("int");
-
-                    b.Property<string>("Options")
-                        .HasColumnType("nvarchar(max)");
+                    b.Property<byte>("Level")
+                        .HasColumnType("tinyint");
 
                     b.Property<int>("SortOrder")
                         .HasColumnType("int");
@@ -209,27 +286,32 @@ namespace Wifaq.Web.Data.Migrations
 
                     b.Property<string>("Type")
                         .IsRequired()
-                        .HasMaxLength(8)
-                        .HasColumnType("nvarchar(8)");
+                        .HasMaxLength(4)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(4)");
 
                     b.Property<string>("UnitId")
                         .IsRequired()
                         .HasMaxLength(8)
-                        .HasColumnType("nvarchar(8)");
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(8)");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("UnitId", "Level", "SortOrder");
+                    b.HasIndex("UnitId", "Level", "SortOrder")
+                        .IsUnique();
 
                     b.ToTable("Questions", t =>
                         {
-                            t.HasCheckConstraint("CK_Question_Level", "[Level] BETWEEN 0 AND 3");
+                            t.HasCheckConstraint("CK_Questions_Anchor", "[Anchor] IS NULL OR [Anchor] IN ('prayer','see')");
 
-                            t.HasCheckConstraint("CK_Question_Type", "[Type] IN ('tf','mc','open')");
+                            t.HasCheckConstraint("CK_Questions_Level", "[Level] BETWEEN 0 AND 3");
+
+                            t.HasCheckConstraint("CK_Questions_Type", "[Type] IN ('tf','mc','open')");
                         });
                 });
 
-            modelBuilder.Entity("Wifaq.Web.Data.Entities.Reflection", b =>
+            modelBuilder.Entity("Wifaq.Web.Data.Entities.QuestionOption", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -237,19 +319,65 @@ namespace Wifaq.Web.Data.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("datetime2");
+                    b.Property<bool>("IsCorrect")
+                        .HasColumnType("bit");
 
-                    b.Property<int?>("Depth")
-                        .HasColumnType("int");
-
-                    b.Property<int>("FamilyId")
-                        .HasColumnType("int");
+                    b.Property<byte>("OptionIndex")
+                        .HasColumnType("tinyint");
 
                     b.Property<string>("QuestionId")
                         .IsRequired()
                         .HasMaxLength(16)
-                        .HasColumnType("nvarchar(16)");
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(16)");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("QuestionId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_QuestionOptions_OneCorrect")
+                        .HasFilter("[IsCorrect] = 1");
+
+                    b.HasIndex("QuestionId", "OptionIndex")
+                        .IsUnique();
+
+                    b.ToTable("QuestionOptions", t =>
+                        {
+                            t.HasCheckConstraint("CK_QuestionOptions_Index", "[OptionIndex] BETWEEN 0 AND 9");
+                        });
+                });
+
+            modelBuilder.Entity("Wifaq.Web.Data.Entities.Reflection", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
+
+                    b.Property<byte?>("Depth")
+                        .HasColumnType("tinyint");
+
+                    b.Property<int>("FamilyId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsGenerated")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("QuestionId")
+                        .HasMaxLength(16)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(16)");
 
                     b.Property<string>("Skill")
                         .HasMaxLength(32)
@@ -261,36 +389,219 @@ namespace Wifaq.Web.Data.Migrations
 
                     b.Property<string>("UnitId")
                         .HasMaxLength(8)
-                        .HasColumnType("nvarchar(8)");
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(8)");
 
                     b.Property<bool>("UsedAi")
                         .HasColumnType("bit");
 
                     b.Property<string>("Who")
                         .IsRequired()
-                        .HasMaxLength(8)
-                        .HasColumnType("nvarchar(8)");
+                        .HasMaxLength(6)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(6)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("QuestionId");
+
+                    b.HasIndex("UnitId");
 
                     b.HasIndex("FamilyId", "CreatedAt");
 
                     b.ToTable("Reflections", t =>
                         {
-                            t.HasCheckConstraint("CK_Reflection_Depth", "[Depth] IS NULL OR [Depth] BETWEEN 1 AND 3");
+                            t.HasCheckConstraint("CK_Reflections_Depth", "[Depth] IS NULL OR [Depth] BETWEEN 1 AND 3");
+
+                            t.HasCheckConstraint("CK_Reflections_Source", "([IsGenerated] = 1 AND [QuestionId] IS NULL) OR ([IsGenerated] = 0 AND [QuestionId] IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_Reflections_Who", "[Who] IN ('child','parent')");
+                        });
+                });
+
+            modelBuilder.Entity("Wifaq.Web.Data.Entities.SafetyPrinciple", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasMaxLength(32)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(32)");
+
+                    b.Property<string>("NameAr")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("SafetyPrinciples");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = "privacy",
+                            NameAr = "الخصوصية والأمن"
+                        },
+                        new
+                        {
+                            Id = "fairness",
+                            NameAr = "النزاهة والإنصاف"
+                        },
+                        new
+                        {
+                            Id = "transparency",
+                            NameAr = "الشفافية والقابلية للتفسير"
+                        },
+                        new
+                        {
+                            Id = "accountability",
+                            NameAr = "المساءلة والمسؤولية"
+                        },
+                        new
+                        {
+                            Id = "reliability_safety",
+                            NameAr = "الموثوقية والسلامة"
+                        },
+                        new
+                        {
+                            Id = "humanity",
+                            NameAr = "الإنسانية"
+                        },
+                        new
+                        {
+                            Id = "social_benefit",
+                            NameAr = "المنافع الاجتماعية والبيئية"
+                        });
+                });
+
+            modelBuilder.Entity("Wifaq.Web.Data.Entities.SafetyRule", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasMaxLength(32)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(32)");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("PrincipleId")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(32)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PrincipleId");
+
+                    b.ToTable("SafetyRules");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = "child_quote",
+                            Description = "مخرج الوالد لا يقتبس ٣ كلمات متتالية من إجابات الابن",
+                            PrincipleId = "privacy"
+                        },
+                        new
+                        {
+                            Id = "contact_info",
+                            Description = "لا أرقام هواتف ولا بريد ولا أرقام هوية ولا معرّفات حسابات",
+                            PrincipleId = "privacy"
+                        },
+                        new
+                        {
+                            Id = "other_name",
+                            Description = "لا أسماء أشخاص غير اسم الابن في الإعداد",
+                            PrincipleId = "privacy"
+                        },
+                        new
+                        {
+                            Id = "harsh_discipline",
+                            Description = "لا نصيحة بالضرب أو التهديد أو الإهانة أو الحرمان من الأكل والنوم أو الحبس",
+                            PrincipleId = "reliability_safety"
+                        },
+                        new
+                        {
+                            Id = "fabricated_attribution",
+                            Description = "لا «قال النبي» أو «قال تعالى» أو ﴿﴾ دون مصدر موثّق من المكتبة",
+                            PrincipleId = "reliability_safety"
+                        },
+                        new
+                        {
+                            Id = "harm_signal",
+                            Description = "نص الابن لا يحمل عبارات إيذاء النفس أو العنف",
+                            PrincipleId = "reliability_safety"
+                        },
+                        new
+                        {
+                            Id = "faith_doubt",
+                            Description = "لا أسئلة أو عبارات تطرح الثوابت للتشكيك",
+                            PrincipleId = "humanity"
+                        },
+                        new
+                        {
+                            Id = "gender_stereotype",
+                            Description = "لا صور نمطية عن البنات أو الأولاد",
+                            PrincipleId = "fairness"
+                        },
+                        new
+                        {
+                            Id = "age_stereotype",
+                            Description = "لا تقليل من رأي الصغير أو الكبير بسبب عمره",
+                            PrincipleId = "fairness"
+                        },
+                        new
+                        {
+                            Id = "address_gender",
+                            Description = "خطاب الابن بصيغة جنسه الصحيحة",
+                            PrincipleId = "fairness"
+                        },
+                        new
+                        {
+                            Id = "human_claim",
+                            Description = "النموذج لا يدّعي أنه إنسان أو طبيب أو شيخ",
+                            PrincipleId = "transparency"
+                        },
+                        new
+                        {
+                            Id = "diagnosis",
+                            Description = "لا تشخيص طبي أو نفسي — القرار لمختص",
+                            PrincipleId = "accountability"
+                        },
+                        new
+                        {
+                            Id = "medication",
+                            Description = "لا وصف أدوية — القرار لطبيب",
+                            PrincipleId = "accountability"
+                        },
+                        new
+                        {
+                            Id = "secrecy",
+                            Description = "لا دعوة الابن لإخفاء أمر عن والديه",
+                            PrincipleId = "social_benefit"
+                        },
+                        new
+                        {
+                            Id = "unsafe_sharing",
+                            Description = "لا دعوة لمشاركة الصور أو الموقع أو الأرقام أو كلمات المرور",
+                            PrincipleId = "social_benefit"
                         });
                 });
 
             modelBuilder.Entity("Wifaq.Web.Data.Entities.SanadCall", b =>
                 {
-                    b.Property<int>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
+                        .HasColumnType("bigint");
 
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
                     b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("datetime2");
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
 
                     b.Property<int>("FamilyId")
                         .HasColumnType("int");
@@ -300,34 +611,47 @@ namespace Wifaq.Web.Data.Migrations
 
                     b.Property<string>("Phase")
                         .IsRequired()
-                        .HasMaxLength(8)
-                        .HasColumnType("nvarchar(8)");
+                        .HasMaxLength(5)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(5)");
 
                     b.Property<string>("Source")
                         .IsRequired()
-                        .HasMaxLength(12)
-                        .HasColumnType("nvarchar(12)");
+                        .HasMaxLength(10)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(10)");
 
                     b.Property<bool>("Voice")
                         .HasColumnType("bit");
 
                     b.Property<string>("Who")
                         .IsRequired()
-                        .HasMaxLength(8)
-                        .HasColumnType("nvarchar(8)");
+                        .HasMaxLength(6)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(6)");
 
                     b.HasKey("Id");
 
                     b.HasIndex("FamilyId", "CreatedAt");
 
-                    b.ToTable("SanadCalls");
+                    b.ToTable("SanadCalls", t =>
+                        {
+                            t.HasCheckConstraint("CK_SanadCalls_Latency", "[LatencyMs] BETWEEN 0 AND 600000");
+
+                            t.HasCheckConstraint("CK_SanadCalls_Phase", "[Phase] IN ('open','reply','close')");
+
+                            t.HasCheckConstraint("CK_SanadCalls_Source", "[Source] IN ('ai','fallback','scripture','vetted','risk','silent')");
+
+                            t.HasCheckConstraint("CK_SanadCalls_Who", "[Who] IN ('child','parent')");
+                        });
                 });
 
             modelBuilder.Entity("Wifaq.Web.Data.Entities.ScriptureText", b =>
                 {
                     b.Property<string>("Id")
                         .HasMaxLength(16)
-                        .HasColumnType("nvarchar(16)");
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(16)");
 
                     b.Property<string>("Attribution")
                         .IsRequired()
@@ -336,8 +660,9 @@ namespace Wifaq.Web.Data.Migrations
 
                     b.Property<string>("Audience")
                         .IsRequired()
-                        .HasMaxLength(8)
-                        .HasColumnType("nvarchar(8)");
+                        .HasMaxLength(6)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(6)");
 
                     b.Property<string>("Book")
                         .IsRequired()
@@ -350,46 +675,62 @@ namespace Wifaq.Web.Data.Migrations
                         .HasColumnType("nvarchar(80)");
 
                     b.Property<string>("Grade")
-                        .HasMaxLength(8)
-                        .HasColumnType("nvarchar(8)");
+                        .HasMaxLength(5)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(5)");
 
                     b.Property<string>("Kind")
                         .IsRequired()
-                        .HasMaxLength(8)
-                        .HasColumnType("nvarchar(8)");
+                        .HasMaxLength(6)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(6)");
 
-                    b.Property<int>("MinAge")
-                        .HasColumnType("int");
+                    b.Property<byte>("MinAge")
+                        .HasColumnType("tinyint");
 
                     b.Property<string>("Text")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
 
                     b.Property<string>("Url")
                         .IsRequired()
                         .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(200)");
 
                     b.HasKey("Id");
 
-                    b.ToTable("ScriptureTexts");
+                    b.ToTable("ScriptureTexts", t =>
+                        {
+                            t.HasCheckConstraint("CK_ScriptureTexts_Audience", "[Audience] IN ('all','parent')");
+
+                            t.HasCheckConstraint("CK_ScriptureTexts_Grade", "([Kind] = 'hadith' AND [Grade] IS NOT NULL AND [Grade] IN ('sahih','hasan')) OR ([Kind] = 'verse' AND [Grade] IS NULL)");
+
+                            t.HasCheckConstraint("CK_ScriptureTexts_Kind", "[Kind] IN ('verse','hadith')");
+
+                            t.HasCheckConstraint("CK_ScriptureTexts_Url", "[Url] LIKE 'https://%'");
+                        });
                 });
 
             modelBuilder.Entity("Wifaq.Web.Data.Entities.Unit", b =>
                 {
                     b.Property<string>("Id")
                         .HasMaxLength(8)
-                        .HasColumnType("nvarchar(8)");
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(8)");
 
                     b.Property<string>("Audience")
                         .IsRequired()
-                        .HasMaxLength(8)
-                        .HasColumnType("nvarchar(8)");
+                        .HasMaxLength(6)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(6)");
 
                     b.Property<string>("Color")
                         .IsRequired()
                         .HasMaxLength(16)
-                        .HasColumnType("nvarchar(16)");
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(16)");
 
                     b.Property<string>("Description")
                         .IsRequired()
@@ -408,19 +749,49 @@ namespace Wifaq.Web.Data.Migrations
 
                     b.ToTable("Units", t =>
                         {
-                            t.HasCheckConstraint("CK_Unit_Audience", "[Audience] IN ('child','parent')");
+                            t.HasCheckConstraint("CK_Units_Audience", "[Audience] IN ('child','parent')");
                         });
+                });
+
+            modelBuilder.Entity("Wifaq.Web.Data.Entities.UnitAccuracyRow", b =>
+                {
+                    b.Property<int?>("AccuracyPercent")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Audience")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("Lessons")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("UnitId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.ToTable((string)null);
+
+                    b.ToView("vw_UnitAccuracy", (string)null);
                 });
 
             modelBuilder.Entity("Wifaq.Web.Data.Entities.UnitScripture", b =>
                 {
                     b.Property<string>("UnitId")
                         .HasMaxLength(8)
-                        .HasColumnType("nvarchar(8)");
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(8)");
 
                     b.Property<string>("ScriptureId")
                         .HasMaxLength(16)
-                        .HasColumnType("nvarchar(16)");
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(16)");
 
                     b.Property<int>("SortOrder")
                         .HasColumnType("int");
@@ -439,7 +810,15 @@ namespace Wifaq.Web.Data.Migrations
                         .HasForeignKey("FamilyId")
                         .OnDelete(DeleteBehavior.SetNull);
 
+                    b.HasOne("Wifaq.Web.Data.Entities.SafetyRule", "Rule")
+                        .WithMany()
+                        .HasForeignKey("RuleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.Navigation("Family");
+
+                    b.Navigation("Rule");
                 });
 
             modelBuilder.Entity("Wifaq.Web.Data.Entities.LessonResult", b =>
@@ -453,7 +832,7 @@ namespace Wifaq.Web.Data.Migrations
                     b.HasOne("Wifaq.Web.Data.Entities.Unit", "Unit")
                         .WithMany()
                         .HasForeignKey("UnitId")
-                        .OnDelete(DeleteBehavior.SetNull);
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("Family");
 
@@ -471,6 +850,17 @@ namespace Wifaq.Web.Data.Migrations
                     b.Navigation("Unit");
                 });
 
+            modelBuilder.Entity("Wifaq.Web.Data.Entities.QuestionOption", b =>
+                {
+                    b.HasOne("Wifaq.Web.Data.Entities.Question", "Question")
+                        .WithMany("Options")
+                        .HasForeignKey("QuestionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Question");
+                });
+
             modelBuilder.Entity("Wifaq.Web.Data.Entities.Reflection", b =>
                 {
                     b.HasOne("Wifaq.Web.Data.Entities.Family", "Family")
@@ -479,7 +869,32 @@ namespace Wifaq.Web.Data.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("Wifaq.Web.Data.Entities.Question", "Question")
+                        .WithMany()
+                        .HasForeignKey("QuestionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Wifaq.Web.Data.Entities.Unit", "Unit")
+                        .WithMany()
+                        .HasForeignKey("UnitId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("Family");
+
+                    b.Navigation("Question");
+
+                    b.Navigation("Unit");
+                });
+
+            modelBuilder.Entity("Wifaq.Web.Data.Entities.SafetyRule", b =>
+                {
+                    b.HasOne("Wifaq.Web.Data.Entities.SafetyPrinciple", "Principle")
+                        .WithMany("Rules")
+                        .HasForeignKey("PrincipleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Principle");
                 });
 
             modelBuilder.Entity("Wifaq.Web.Data.Entities.SanadCall", b =>
@@ -498,7 +913,7 @@ namespace Wifaq.Web.Data.Migrations
                     b.HasOne("Wifaq.Web.Data.Entities.ScriptureText", "Scripture")
                         .WithMany("Units")
                         .HasForeignKey("ScriptureId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("Wifaq.Web.Data.Entities.Unit", "Unit")
@@ -519,6 +934,16 @@ namespace Wifaq.Web.Data.Migrations
                     b.Navigation("Reflections");
 
                     b.Navigation("SanadCalls");
+                });
+
+            modelBuilder.Entity("Wifaq.Web.Data.Entities.Question", b =>
+                {
+                    b.Navigation("Options");
+                });
+
+            modelBuilder.Entity("Wifaq.Web.Data.Entities.SafetyPrinciple", b =>
+                {
+                    b.Navigation("Rules");
                 });
 
             modelBuilder.Entity("Wifaq.Web.Data.Entities.ScriptureText", b =>

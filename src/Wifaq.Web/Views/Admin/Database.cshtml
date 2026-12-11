@@ -1,0 +1,60 @@
+@model DatabaseVm
+@{ ViewData["Title"] = "قاعدة البيانات"; }
+<p class="muted">كل ما في هذه الصفحة مقروء مباشرة من فهارس نظام SQL Server (<code>sys.tables</code>، <code>sys.check_constraints</code>، <code>sys.foreign_keys</code>، <code>sys.indexes</code>، <code>sys.database_permissions</code>) — لا قيم مكتوبة يدويًا.</p>
+<section class="kpis">
+    <div><b class="ltr small">@Model.Database</b><span>القاعدة على <span class="ltr">@Model.Server</span></span></div>
+    <div><b>@Model.Tables.Count</b><span>جدول</span></div>
+    <div><b>@Model.Constraints.Count(c => c.Kind == "FOREIGN KEY")</b><span>مفتاح أجنبي</span></div>
+    <div><b>@Model.Constraints.Count(c => c.Kind == "CHECK")</b><span>قيد CHECK</span></div>
+    <div><b>@Model.Indexes.Count(i => i.IsUnique)</b><span>فهرس فريد (من @Model.Indexes.Count)</span></div>
+    <div><b>@Model.Objects.Count</b><span>عرض وإجراء مخزّن</span></div>
+</section>
+
+<section class="card">
+    <h2>الجداول</h2>
+    <table>
+        <tr><th>الجدول</th><th>الصفوف</th><th>الأعمدة</th><th>مفاتيح أجنبية</th><th>قيود CHECK</th><th>فهارس</th></tr>
+        @foreach (var t in Model.Tables)
+        {
+            <tr><td><code>@t.Name</code></td><td>@t.RowCount</td><td>@t.Columns</td><td>@t.ForeignKeys</td><td>@t.CheckConstraints</td><td>@t.Indexes</td></tr>
+        }
+    </table>
+</section>
+
+<section class="card">
+    <h2>القيود (سلامة البيانات على مستوى القاعدة)</h2>
+    <table>
+        <tr><th>الجدول</th><th>القيد</th><th>النوع</th><th>التعريف</th></tr>
+        @foreach (var c in Model.Constraints)
+        {
+            <tr><td><code>@c.TableName</code></td><td><code>@c.Name</code></td><td>@c.Kind</td><td class="ltr"><code>@c.Definition</code></td></tr>
+        }
+    </table>
+</section>
+
+<section class="card">
+    <h2>الفهارس</h2>
+    <table>
+        <tr><th>الجدول</th><th>الفهرس</th><th>الأعمدة</th><th>فريد</th></tr>
+        @foreach (var i in Model.Indexes)
+        {
+            <tr><td><code>@i.TableName</code></td><td><code>@i.Name</code></td><td class="ltr">@i.Columns @if (i.FilterDefinition is not null) { <div class="muted">WHERE @i.FilterDefinition</div> }</td><td>@(i.IsUnique ? "✓" : "")</td></tr>
+        }
+    </table>
+</section>
+<div class="grid2">
+<section class="card">
+    <h2>العروض والإجراءات المخزّنة</h2>
+    <table>@foreach (var o in Model.Objects) { <tr><td><code>@o.Name</code></td><td>@o.Kind</td></tr> }</table>
+    <h2>الترحيلات المطبّقة</h2>
+    <table>@foreach (var m in Model.Migrations) { <tr><td><code>@m.MigrationId</code></td><td>EF Core @m.ProductVersion</td></tr> }</table>
+</section>
+<section class="card">
+    <h2>صلاحيات دور التطبيق <code>wifaq_app</code></h2>
+    <p class="muted">أقل صلاحيات: قراءة الكل، وكتابة بيانات الاستخدام فقط. نتائج الدروس وسجل التدقيق للإضافة فقط، والمحتوى لا يُعدَّل، ولا صلاحيات لتغيير البنية.</p>
+    <table>
+        <tr><th>الكائن</th><th>الصلاحية</th><th>الحالة</th></tr>
+        @foreach (var p in Model.Permissions) { <tr><td><code>@p.ObjectName</code></td><td>@p.Permission</td><td>@p.State</td></tr> }
+    </table>
+</section>
+</div>
