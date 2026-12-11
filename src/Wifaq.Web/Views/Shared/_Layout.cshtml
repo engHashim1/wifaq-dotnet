@@ -1,0 +1,30 @@
+@{
+    var path = Context.Request.Path.Value ?? "";
+    string Active(string p) => (p == "/admin" ? path.TrimEnd('/') == "/admin" : path.StartsWith(p)) ? "on" : "";
+}
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>@ViewData["Title"] — لوحة وفاق</title>
+    <link rel="stylesheet" href="/admin/admin.css">
+</head>
+<body>
+<header class="top">
+    <div class="brand">وِفاق <span>لوحة الإدارة المحلية</span></div>
+    <nav>
+        <a class="@Active("/admin")" href="/admin">الإحصاءات</a>
+        <a class="@Active("/admin/families")" href="/admin/families">الأسر</a>
+        <a class="@Active("/admin/units")" href="/admin/units">المحتوى</a>
+        <a class="@Active("/admin/safety")" href="/admin/safety">ضوابط سدايا</a>
+        <a href="/play" target="_blank">فتح اللعبة ↗</a>
+    </nav>
+</header>
+<main>
+    <h1>@ViewData["Title"]</h1>
+    @RenderBody()
+</main>
+<footer>البيانات في قاعدة SQL Server محلية على هذا الجهاز. لا تُحفظ نصوص إجابات الأبناء ولا محادثات سند — أرقام وعناوين مواضيع فقط.</footer>
+</body>
+</html>

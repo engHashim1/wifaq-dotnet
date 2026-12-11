@@ -1,0 +1,63 @@
+@model DashboardVm
+@{ ViewData["Title"] = "الإحصاءات"; }
+<section class="kpis">
+    <div><b>@Model.Families</b><span>أسرة</span></div>
+    <div><b>@Model.Lessons</b><span>درس مكتمل</span></div>
+    <div><b>@Model.Reflections</b><span>تأمل قرأه الذكاء الاصطناعي</span></div>
+    <div><b>@(Model.AvgDepth?.ToString("0.0") ?? "—")</b><span>متوسط عمق التفكير (من ٣)</span></div>
+    <div><b>@Model.SanadCalls</b><span>رد من سند</span></div>
+    <div><b>@Model.Violations</b><span>مخرج منعته ضوابط سدايا</span></div>
+</section>
+
+<div class="grid2">
+<section class="card">
+    <h2>الدقة في كل وحدة</h2>
+    <table>
+        <tr><th>الوحدة</th><th>لمن</th><th>دروس</th><th>الدقة</th></tr>
+        @foreach (var u in Model.Units)
+        {
+            <tr>
+                <td><a href="/admin/units/@u.UnitId">@u.Title</a></td>
+                <td>@(u.Audience == "child" ? "الابن" : "الوالد")</td>
+                <td>@u.Lessons</td>
+                <td>@if (u.Accuracy is int a) { <span class="bar"><i style="width:@(a)%"></i></span> @(a)<text>%</text> } else { <span class="muted">—</span> }</td>
+            </tr>
+        }
+    </table>
+</section>
+<section class="card">
+    <h2>مهارات التفكير الظاهرة في التأملات</h2>
+    @if (Model.Skills.Count == 0) { <p class="muted">لا توجد تأملات بعد.</p> }
+    else
+    {
+        var max = Model.Skills.Max(s => s.Count);
+        <table>@foreach (var s in Model.Skills) { <tr><td>@s.Label</td><td><span class="bar"><i style="width:@(100 * s.Count / max)%"></i></span> @s.Count</td></tr> }</table>
+    }
+    <h2>مصدر ردود سند</h2>
+    @if (Model.SanadSources.Count == 0) { <p class="muted">لا توجد مكالمات بعد.</p> }
+    else
+    {
+        <table>@foreach (var s in Model.SanadSources) { <tr><td>@SourceName(s.Label)</td><td>@s.Count</td></tr> }</table>
+    }
+    @if (Model.AiShare is int share) { <p class="muted">@share% من التأملات قرأها النموذج، والباقي ردود احتياطية ثابتة.</p> }
+</section>
+</div>
+
+<section class="card">
+    <h2>آخر الأسر نشاطًا</h2>
+    @if (Model.Recent.Count == 0) { <p class="muted">لم تسجّل أي أسرة بعد. افتح <a href="/play">اللعبة</a> وأكمل إعداد الأسرة.</p> }
+    else
+    {
+        <table>
+            <tr><th>الابن</th><th>العمر</th><th>الوالد</th><th>آخر نشاط</th></tr>
+            @foreach (var f in Model.Recent) { <tr><td><a href="/admin/families/@f.Id">@f.ChildName</a></td><td>@f.ChildAge</td><td>@(f.ParentRole == "mother" ? "الأم" : "الأب")</td><td>@f.LastSeenAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</td></tr> }
+        </table>
+    }
+</section>
+@functions {
+    static string SourceName(string s) => s switch
+    {
+        "ai" => "الذكاء الاصطناعي", "fallback" => "رد احتياطي ثابت", "scripture" => "نص شرعي من المكتبة",
+        "vetted" => "رد ديني ثابت موثّق", "risk" => "دعم عند إشارة أذى", "silent" => "مقطع صامت", _ => s
+    };
+}

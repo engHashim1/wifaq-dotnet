@@ -1,0 +1,19 @@
+@model List<Wifaq.Web.Data.Entities.Unit>
+@{ ViewData["Title"] = "المحتوى"; }
+<section class="card">
+    <p class="muted">بنك الأسئلة والنصوص الموثّقة كما بُذرت في قاعدة البيانات من <code>Data/Seed/game-bank.json</code> والمكتبة.</p>
+    <table>
+        <tr><th>الرمز</th><th>الوحدة</th><th>لمن</th><th>أسئلة</th><th>تأمل مفتوح</th><th>آيات وأحاديث</th></tr>
+        @foreach (var u in Model)
+        {
+            <tr>
+                <td><code>@u.Id</code></td>
+                <td><a href="/admin/units/@u.Id">@u.Title</a></td>
+                <td>@(u.Audience == "child" ? "الابن" : "الوالد")</td>
+                <td>@u.Questions.Count(q => q.Type != "open")</td>
+                <td>@u.Questions.Count(q => q.Type == "open")</td>
+                <td>@u.Scriptures.Count</td>
+            </tr>
+        }
+    </table>
+</section>

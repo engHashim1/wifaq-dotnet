@@ -1,0 +1,71 @@
+@model FamilyVm
+@{ ViewData["Title"] = "أسرة " + Model.F.ChildName; }
+<section class="kpis">
+    <div><b>@(Model.F.ChildGender == "f" ? "بنت" : "ولد")</b><span>العمر @Model.F.ChildAge</span></div>
+    <div><b>@(Model.F.ParentRole == "mother" ? "الأم" : "الأب")</b><span>يلعب معه</span></div>
+    <div><b>@Model.Lessons.Count</b><span>درس</span></div>
+    <div><b>@Model.Lessons.Sum(l => l.Xp)</b><span>نقطة</span></div>
+    <div><b>@(Model.AvgLatencyMs is int ms ? (ms / 1000.0).ToString("0.0") + "ث" : "—")</b><span>متوسط زمن رد سند</span></div>
+</section>
+
+<section class="card">
+    <h2>الدروس</h2>
+    @if (Model.Lessons.Count == 0) { <p class="muted">لا دروس بعد.</p> }
+    else
+    {
+        <table>
+            <tr><th>التاريخ</th><th>من</th><th>النوع</th><th>الوحدة</th><th>الصحيح</th><th>الدقة</th><th>نقاط</th><th>المستوى بعده</th></tr>
+            @foreach (var l in Model.Lessons)
+            {
+                <tr class="@(l.Failed ? "fail" : "")">
+                    <td>@l.CompletedAt.ToLocalTime().ToString("MM-dd HH:mm")</td>
+                    <td>@(l.Who == "child" ? "الابن" : "الوالد")</td>
+                    <td>@KindName(l.Kind)</td>
+                    <td>@(l.Unit?.Title ?? "—")</td>
+                    <td>@l.Correct / @l.Graded</td>
+                    <td>@(l.AccuracyPercent is int a ? a + "%" : "—")</td>
+                    <td>@l.Xp</td>
+                    <td>@l.LevelAfter</td>
+                </tr>
+            }
+        </table>
+    }
+</section>
+
+<div class="grid2">
+<section class="card">
+    <h2>التأملات (بلا نص الإجابة)</h2>
+    @if (Model.Reflections.Count == 0) { <p class="muted">لا تأملات بعد.</p> }
+    else
+    {
+        <table>
+            <tr><th>التاريخ</th><th>من</th><th>السؤال</th><th>العمق</th><th>المهارة</th><th>الموضوع</th></tr>
+            @foreach (var r in Model.Reflections)
+            {
+                <tr>
+                    <td>@r.CreatedAt.ToLocalTime().ToString("MM-dd HH:mm")</td>
+                    <td>@(r.Who == "child" ? "الابن" : "الوالد")</td>
+                    <td><code>@r.QuestionId</code></td>
+                    <td>@(r.Depth?.ToString() ?? "—")</td>
+                    <td>@(r.Skill ?? "—")</td>
+                    <td>@(r.Theme ?? "—")@if (!r.UsedAi) { <span class="tag">احتياطي</span> }</td>
+                </tr>
+            }
+        </table>
+    }
+</section>
+<section class="card">
+    <h2>مكالمات سند</h2>
+    @if (Model.Sanad.Count == 0) { <p class="muted">لا مكالمات بعد.</p> }
+    else { <table>@foreach (var s in Model.Sanad) { <tr><td>@s.Label</td><td>@s.Count</td></tr> }</table> }
+    <h2>حق الحذف</h2>
+    <p class="muted">يحذف الأسرة وكل دروسها وتأملاتها ومكالماتها نهائيًا من قاعدة البيانات.</p>
+    <form method="post" action="/admin/families/@Model.F.Id/delete" onsubmit="return confirm('حذف هذه الأسرة نهائيًا؟')">
+        @Html.AntiForgeryToken()
+        <button class="danger">حذف الأسرة</button>
+    </form>
+</section>
+</div>
+@functions {
+    static string KindName(string k) => k switch { "lesson" => "درس", "placement" => "تحديد المستوى", "demo" => "تجربة", "fam" => "تحدي الأسرة", _ => k };
+}

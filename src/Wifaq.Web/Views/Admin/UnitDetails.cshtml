@@ -1,0 +1,36 @@
+@model Wifaq.Web.Data.Entities.Unit
+@{ ViewData["Title"] = Model.Title; }
+<p class="muted">@Model.Description</p>
+<section class="card">
+    <h2>الأسئلة</h2>
+    <p class="muted">النصوص بصيغها الأصلية: <code>[مذكر|مؤنث]</code> لجنس الابن، <code>{{مذكر|مؤنث}}</code> لجنس الوالد، <code>{C}</code> اسم الابن.</p>
+    <table>
+        <tr><th>الرمز</th><th>المستوى</th><th>النوع</th><th>السؤال</th><th>الخيارات</th></tr>
+        @foreach (var q in Model.Questions.OrderBy(q => q.Level).ThenBy(q => q.SortOrder))
+        {
+            <tr>
+                <td><code>@q.Id</code></td>
+                <td>@(q.Level == 0 ? "—" : q.Level.ToString())</td>
+                <td>@(q.Type switch { "tf" => "صح/خطأ", "mc" => "اختيار", _ => "تأمل" })</td>
+                <td>@q.Text @if (q.Focus is not null) { <div class="muted">الهدف: @q.Focus</div> }</td>
+                <td>
+                    @if (q.Options is not null)
+                    {
+                        var opts = q.Options.Split('\n');
+                        <ol>@for (int i = 0; i < opts.Length; i++) { <li class="@(i == q.CorrectIndex ? "ok" : "")">@opts[i]</li> }</ol>
+                    }
+                </td>
+            </tr>
+        }
+    </table>
+</section>
+<section class="card">
+    <h2>الآيات والأحاديث الموثّقة</h2>
+    @foreach (var s in Model.Scriptures.OrderBy(s => s.SortOrder).Select(s => s.Scripture!))
+    {
+        <blockquote>
+            <p class="scripture">@s.Text</p>
+            <cite>@s.Book@(s.Chapter.Length > 0 ? "، " + s.Chapter : "")، @s.Attribution @if (s.Grade is not null) { <span class="tag">@(s.Grade == "sahih" ? "صحيح" : "حسن")</span> } @if (s.Audience == "parent") { <span class="tag">للوالد</span> } — <a href="@s.Url" target="_blank" rel="noopener">المصدر</a></cite>
+        </blockquote>
+    }
+</section>
