@@ -71,9 +71,7 @@ using (var scope = app.Services.CreateScope())
     try
     {
         var db = scope.ServiceProvider.GetRequiredService<WifaqDbContext>();
-        // الترحيلات في مجلد Migrations (dotnet ef migrations add ...)؛ إن لم توجد يُنشأ المخطط مباشرة من النموذج
-        if (db.Database.GetMigrations().Any()) await db.Database.MigrateAsync();
-        else await db.Database.EnsureCreatedAsync();
+        await DatabaseSetup.EnsureAsync(db, log);
         await DbSeeder.SeedAsync(db, app.Services.GetRequiredService<GameBank>(), app.Services.GetRequiredService<UnitRefs>(), log);
         log.LogInformation("قاعدة البيانات جاهزة ✓ ({Db})", db.Database.GetDbConnection().Database);
     }

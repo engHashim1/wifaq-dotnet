@@ -34,7 +34,9 @@ public sealed class WifaqFactory : WebApplicationFactory<Program>
             try
             {
                 using var scope = Services.CreateScope();
-                scope.ServiceProvider.GetRequiredService<WifaqDbContext>().Database.EnsureDeleted();
+                var db = scope.ServiceProvider.GetRequiredService<WifaqDbContext>();
+                // حماية: لا تُحذف إلا قاعدة اختبار، أبدًا قاعدة اللعبة الحقيقية
+                if (db.Database.GetDbConnection().Database.EndsWith("_Test")) db.Database.EnsureDeleted();
             }
             catch { /* قاعدة الاختبار غير متاحة */ }
         }
